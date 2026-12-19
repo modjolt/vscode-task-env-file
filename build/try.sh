@@ -16,7 +16,7 @@ echo "command: $cli"
 version=$("$cli" --version | head -1)
 echo "version: $version"
 [ "$version" = "1.151.0" ] || { echo "expected 1.151.0"; exit 1; }
-grep -rlq --include='*.js' "TerminalTaskSystem.envFileNotRead" "$work" || { echo "the mod is not in the interface code"; exit 1; }
+grep -rlqE --include='*.js' 'property: ?"envFile"' "$work" || { echo "the mod is not in the interface code"; exit 1; }
 echo "the mod is in the interface code"
 if [ "$(uname -s)" = Linux ]; then
   app=$(find "$work" -maxdepth 2 -name code-oss -type f -perm -u+x | head -1)

@@ -1,0 +1,16 @@
+{
+  "note": "Selected by the author for this page. A selection is not an approval: publishing needs the person's own approval of the exact plan, in their own terminal.",
+  "approved": [
+    {
+      "file": "evidence/task-env-file.png",
+      "alt": "VS Code with tasks.json open: a shell task serve has options envFile set to the workspace .env file, and the terminal below shows the task printed GREETING=hello world PORT=8080, values read from that",
+      "approved": true,
+      "size": 85768,
+      "sha256": "889ec5d01472e8596c9cc098ea52aebe10330701715178f5d581bbf3100b1bfa",
+      "record": {
+        "content": "0d6803bacfee94b2636301d82c73179382b1716daacab78d3ed81878e1d4ab2c",
+        "date": "2026-12-19"
+      }
+    }
+  ]
+}

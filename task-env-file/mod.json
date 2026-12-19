@@ -1,0 +1,119 @@
+{
+  "apexMod": 2,
+  "minEngine": "0.1.0",
+  "madeWith": "0.4.0-rc.6",
+  "id": "task-env-file",
+  "title": "An envFile option for tasks in tasks.json, like launch.json has: KEY=value…",
+  "app": "microsoft/vscode",
+  "upstream": "https://github.com/microsoft/vscode",
+  "base": {
+    "ref": "1.151.0",
+    "sha": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97"
+  },
+  "requires": [],
+  "checks": [
+    {
+      "name": "stock",
+      "run": "node .apex/mods/task-env-file/checks/envfile.mjs stock",
+      "timeout": 300
+    },
+    {
+      "name": "file",
+      "run": "node .apex/mods/task-env-file/checks/envfile.mjs file",
+      "timeout": 300
+    },
+    {
+      "name": "relative",
+      "run": "node .apex/mods/task-env-file/checks/envfile.mjs relative",
+      "timeout": 300
+    },
+    {
+      "name": "missing",
+      "run": "node .apex/mods/task-env-file/checks/envfile.mjs missing",
+      "timeout": 300
+    }
+  ],
+  "files": [
+    "src/vs/workbench/contrib/tasks/browser/terminalTaskSystem.ts",
+    "src/vs/workbench/contrib/tasks/common/jsonSchemaCommon.ts",
+    "src/vs/workbench/contrib/tasks/common/taskConfiguration.ts",
+    "src/vs/workbench/contrib/tasks/common/tasks.ts"
+  ],
+  "guards": [
+    "stock"
+  ],
+  "evidence": {
+    "state": "verified",
+    "proven": [
+      "file",
+      "relative",
+      "missing"
+    ],
+    "guards": [
+      "stock"
+    ],
+    "on": {
+      "version": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "os": "darwin-arm64",
+      "osVersion": "27.3",
+      "node": "24.22.3",
+      "date": "2026-12-19"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "1.151.0",
+      "commit": "b0a88f1ae0e77a6c2f8c67a67ff4f514ab307a97",
+      "content": "0d6803bacfee94b2636301d82c73179382b1716daacab78d3ed81878e1d4ab2c",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "stock",
+          "role": "guard",
+          "result": "pass"
+        },
+        {
+          "name": "file",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "relative",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "missing",
+          "role": "proof",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-19",
+      "exact": true
+    }
+  },
+  "setup": {
+    "install": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" pnpm install --frozen-lockfile",
+    "test": "npm test",
+    "hints": [],
+    "build": "mkdir -p .build/bin && corepack enable --install-directory .build/bin pnpm && PATH=\"$PWD/.build/bin:$PATH\" node build/next/build-fast.ts"
+  },
+  "hash": "0d6803bacfee94b2636301d82c73179382b1716daacab78d3ed81878e1d4ab2c",
+  "listing": {
+    "description": "An envFile option for tasks in tasks.json, like launch.json has: KEY=value…, for microsoft/vscode 1.151.0. Community mod. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "vscode-mod",
+      "vscode",
+      "javascript"
+    ]
+  }
+}

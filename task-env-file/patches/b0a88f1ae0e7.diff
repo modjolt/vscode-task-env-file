@@ -1,0 +1,135 @@
+diff --git a/src/vs/workbench/contrib/tasks/browser/terminalTaskSystem.ts b/src/vs/workbench/contrib/tasks/browser/terminalTaskSystem.ts
+index 8ae5310899af4a838fca3339c58afca583845997..0e0c5d2fe22e60ced61d1e5cad257d56c1aac88c 100644
+--- a/src/vs/workbench/contrib/tasks/browser/terminalTaskSystem.ts
++++ b/src/vs/workbench/contrib/tasks/browser/terminalTaskSystem.ts
+@@ -20,6 +20,7 @@ import * as nls from '../../../../nls.js';
+ 
+ import { IModelService } from '../../../../editor/common/services/model.js';
+ import { IFileService } from '../../../../platform/files/common/files.js';
++import { parseEnvFile } from '../../../../base/common/envfile.js';
+ import { IMarkerData, IMarkerService, MarkerSeverity } from '../../../../platform/markers/common/markers.js';
+ import { IWorkspaceContextService, IWorkspaceFolder, WorkbenchState } from '../../../../platform/workspace/common/workspace.js';
+ import { Markers } from '../../markers/common/markers.js';
+@@ -1855,6 +1856,9 @@ export class TerminalTaskSystem extends Disposable implements ITaskSystem {
+ 			if (options.cwd) {
+ 				this._collectVariables(variables, options.cwd);
+ 			}
++			if (Types.isString(options.envFile)) {
++				this._collectVariables(variables, options.envFile);
++			}
+ 			const optionsEnv = options.env;
+ 			if (optionsEnv) {
+ 				Object.keys(optionsEnv).forEach((key) => {
+@@ -2019,9 +2023,33 @@ export class TerminalTaskSystem extends Disposable implements ITaskSystem {
+ 				}
+ 			}
+ 		}
++		if (Types.isString(options.envFile)) {
++			const fromFile = await this._readEnvFile(await this._resolveVariable(resolver, options.envFile), result.cwd);
++			if (fromFile) {
++				// values written in env win over the file's
++				result.env = { ...fromFile, ...result.env };
++			}
++		}
+ 		return result;
+ 	}
+ 
++	/** Reads a file of KEY=value lines; a file that cannot be read is reported and left out. */
++	private async _readEnvFile(file: string, cwd: string | undefined): Promise<{ [key: string]: string } | undefined> {
++		const full = path.isAbsolute(file) || !cwd ? file : path.join(cwd, file);
++		const uri = resources.toLocalResource(URI.from({ scheme: Schemas.file, path: full }), this._environmentService.remoteAuthority, this._pathService.defaultUriScheme);
++		try {
++			const content = (await this._fileService.readFile(uri)).value.toString();
++			const env: { [key: string]: string } = Object.create(null);
++			for (const [key, value] of parseEnvFile(content)) {
++				env[key] = value;
++			}
++			return env;
++		} catch (e) {
++			this._notificationService.warn(nls.localize('TerminalTaskSystem.envFileNotRead', 'The task\'s envFile {0} could not be read, so its variables are not set: {1}', full, e instanceof Error ? e.message : String(e)));
++			return undefined;
++		}
++	}
++
+ 	static WellKnownCommands: IStringDictionary<boolean> = {
+ 		'ant': true,
+ 		'cmake': true,
+diff --git a/src/vs/workbench/contrib/tasks/common/jsonSchemaCommon.ts b/src/vs/workbench/contrib/tasks/common/jsonSchemaCommon.ts
+index 9db6b8adfecb653fc95da140fad4649f3e637033..e05aceebb0eb381c936af266ced437b65e76921a 100644
+--- a/src/vs/workbench/contrib/tasks/common/jsonSchemaCommon.ts
++++ b/src/vs/workbench/contrib/tasks/common/jsonSchemaCommon.ts
+@@ -28,6 +28,10 @@ const schema: IJSONSchema = {
+ 						type: 'string'
+ 					},
+ 					description: nls.localize('JsonSchema.options.env', 'The environment of the executed program or shell. If omitted the parent process\' environment is used.')
++				},
++				envFile: {
++					type: 'string',
++					description: nls.localize('JsonSchema.options.envFile', 'A file of environment variables for the executed program or shell, with KEY=value lines like a .env file, such as "${workspaceFolder}/.env". A relative path is relative to the working directory. Values in env take precedence.')
+ 				}
+ 			},
+ 			additionalProperties: {
+diff --git a/src/vs/workbench/contrib/tasks/common/taskConfiguration.ts b/src/vs/workbench/contrib/tasks/common/taskConfiguration.ts
+index 40a2e729409e5efb3d627d78c60c5c9c7472f3c4..f24bca46881bf1f8a78abfa01bfd62141d7a88ef 100644
+--- a/src/vs/workbench/contrib/tasks/common/taskConfiguration.ts
++++ b/src/vs/workbench/contrib/tasks/common/taskConfiguration.ts
+@@ -82,6 +82,11 @@ export interface ICommandOptionsConfig {
+ 	 */
+ 	env?: IStringDictionary<string>;
+ 
++	/**
++	 * A file of environment variables (KEY=value lines). Values in `env` take precedence.
++	 */
++	envFile?: string;
++
+ 	/**
+ 	 * The shell configuration;
+ 	 */
+@@ -833,7 +838,7 @@ namespace ShellConfiguration {
+ 
+ namespace CommandOptions {
+ 
+-	const properties: IMetaData<Tasks.CommandOptions, Tasks.IShellConfiguration>[] = [{ property: 'cwd' }, { property: 'env' }, { property: 'shell', type: ShellConfiguration }];
++	const properties: IMetaData<Tasks.CommandOptions, Tasks.IShellConfiguration>[] = [{ property: 'cwd' }, { property: 'env' }, { property: 'envFile' }, { property: 'shell', type: ShellConfiguration }];
+ 	const defaults: ICommandOptionsConfig = { cwd: '${workspaceFolder}' };
+ 
+ 	export function from(this: void, options: ICommandOptionsConfig, context: IParseContext): Tasks.CommandOptions | undefined {
+@@ -848,6 +853,13 @@ namespace CommandOptions {
+ 		if (options.env !== undefined) {
+ 			result.env = Objects.deepClone(options.env);
+ 		}
++		if (options.envFile !== undefined) {
++			if (Types.isString(options.envFile)) {
++				result.envFile = options.envFile;
++			} else {
++				context.taskLoadIssues.push(nls.localize('ConfigurationParser.invalidEnvFile', 'Warning: options.envFile must be of type string. Ignoring value {0}\n', options.envFile));
++			}
++		}
+ 		result.shell = ShellConfiguration.from(options.shell, context);
+ 		return isEmpty(result) ? undefined : result;
+ 	}
+@@ -864,6 +876,7 @@ namespace CommandOptions {
+ 			return source;
+ 		}
+ 		assignProperty(target, source, 'cwd');
++		assignProperty(target, source, 'envFile');
+ 		if (target.env === undefined) {
+ 			target.env = source.env;
+ 		} else if (source.env !== undefined) {
+diff --git a/src/vs/workbench/contrib/tasks/common/tasks.ts b/src/vs/workbench/contrib/tasks/common/tasks.ts
+index 994f6017de496e9e5eab2b3cd37bd10c06871cd5..0b13c8103b153e6c71ae40c9a83679bca317e8c1 100644
+--- a/src/vs/workbench/contrib/tasks/common/tasks.ts
++++ b/src/vs/workbench/contrib/tasks/common/tasks.ts
+@@ -121,6 +121,12 @@ export interface CommandOptions {
+ 	 * the parent process' environment is used.
+ 	 */
+ 	env?: { [key: string]: string };
++
++	/**
++	 * A file of environment variables (KEY=value lines, like a .env file) for the
++	 * executed program or shell. Values in `env` take precedence.
++	 */
++	envFile?: string;
+ }
+ 
+ export namespace CommandOptions {
